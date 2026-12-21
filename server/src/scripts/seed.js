@@ -64,6 +64,7 @@ const MONITORS = [
     intervalMinutes: 15,
     baseMs: 220,
     paused: true,
+    pausedAgo: 2 * DAY, // history stops when it was paused, so it does not look "checked just now"
     outages: [],
   },
 ];
@@ -78,7 +79,8 @@ function inOutage(outages, now, t) {
 function buildChecks(monitor, spec, now) {
   const checks = [];
   const step = spec.intervalMinutes * MINUTE;
-  for (let t = now - 7 * DAY + step; t <= now; t += step) {
+  const end = now - (spec.pausedAgo || 0);
+  for (let t = now - 7 * DAY + step; t <= end; t += step) {
     const outage = inOutage(spec.outages, now, t);
     // A daily wave plus noise and the odd spike makes the chart look like real traffic.
     const wave = Math.sin((t / DAY) * 2 * Math.PI) * spec.baseMs * 0.25;
