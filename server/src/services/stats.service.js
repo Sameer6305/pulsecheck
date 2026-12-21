@@ -11,20 +11,37 @@ const HOUR_MS = 60 * 60 * 1000;
 const DAY_MS = 24 * HOUR_MS;
 
 /**
- * TODO(code0): task 2 — implement this helper with Code0.
- *
  * Turns check counts into an uptime percentage.
  *
  * @param {{ up: number, total: number }} counts  up = successful checks, total = all checks
  * @returns {number|null}  percentage from 0 to 100, rounded to 2 decimals (e.g. 99.31),
  *                         or null when there are no checks yet (the UI shows "—").
  *
- * The endpoints already call this helper; until it is implemented they return null for every
- * uptime value. Tests to add: tests/stats.test.js ("calculateUptimePercent" block).
+ * Invalid input throws instead of returning a number or null. Both values are counts from a
+ * MongoDB $sum, so bad input means a bug upstream; null would hide it behind a "no data" dash.
+ * @throws {TypeError}  counts is not an object, or up/total is not a whole number
+ *                      (strings, NaN, Infinity and fractions are rejected; nothing is coerced).
+ * @throws {RangeError} up or total is negative, or up > total.
  */
-// eslint-disable-next-line no-unused-vars
 function calculateUptimePercent(counts) {
-  return null;
+  if (counts === null || typeof counts !== 'object') {
+    throw new TypeError('calculateUptimePercent: counts must be an object { up, total }');
+  }
+  const { up, total } = counts;
+  if (!Number.isInteger(up) || !Number.isInteger(total)) {
+    throw new TypeError(
+      `calculateUptimePercent: up and total must be whole numbers (got up=${up}, total=${total})`,
+    );
+  }
+  if (up < 0 || total < 0 || up > total) {
+    throw new RangeError(
+      `calculateUptimePercent: expected 0 <= up <= total (got up=${up}, total=${total})`,
+    );
+  }
+  if (total === 0) return null;
+
+  // up * 10000 is an exact integer, so there is a single rounding step: the division.
+  return Math.round((up * 10000) / total) / 100;
 }
 
 /**

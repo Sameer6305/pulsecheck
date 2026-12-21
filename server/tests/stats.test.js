@@ -177,15 +177,54 @@ describe('GET /api/dashboard/summary', () => {
   });
 });
 
-/**
- * TODO(code0): task 2 — replace these with real tests once calculateUptimePercent is
- * implemented in src/services/stats.service.js.
- */
 describe('calculateUptimePercent', () => {
   it('is exported as a function', () => {
     expect(typeof calculateUptimePercent).toBe('function');
   });
-  test.todo('returns null when there are no checks');
-  test.todo('returns 100 when every check is up and 0 when every check is down');
-  test.todo('rounds to two decimals (e.g. 2 of 3 up -> 66.67)');
+
+  it('returns null when there are no checks', () => {
+    expect(calculateUptimePercent({ up: 0, total: 0 })).toBeNull();
+  });
+
+  it('returns 100 when every check is up and 0 when every check is down', () => {
+    expect(calculateUptimePercent({ up: 5, total: 5 })).toBe(100);
+    expect(calculateUptimePercent({ up: 0, total: 5 })).toBe(0);
+  });
+
+  it.each([
+    [2, 3, 66.67], // the example from the JSDoc
+    [1, 3, 33.33], // rounds down
+    [1, 32, 3.13], // 3.125 -> half rounds up
+    [999, 1000, 99.9],
+    [1439, 1440, 99.93], // one failed check in a day of 1-minute checks
+  ])('rounds %i of %i up to %d', (up, total, expected) => {
+    expect(calculateUptimePercent({ up, total })).toBe(expected);
+  });
+
+  describe('invalid input', () => {
+    it.each([undefined, null, 42, 'up'])('throws a TypeError when counts is %p', (counts) => {
+      expect(() => calculateUptimePercent(counts)).toThrow(TypeError);
+    });
+
+    it.each([
+      [{ total: 3 }],
+      [{ up: 1 }],
+      [{ up: '1', total: 3 }],
+      [{ up: 1, total: '3' }],
+      [{ up: NaN, total: 3 }],
+      [{ up: 1, total: Infinity }],
+      [{ up: 1.5, total: 3 }],
+    ])('throws a TypeError for non-integer counts %p', (counts) => {
+      expect(() => calculateUptimePercent(counts)).toThrow(TypeError);
+    });
+
+    it.each([
+      [{ up: -1, total: 3 }],
+      [{ up: 0, total: -1 }],
+      [{ up: 4, total: 3 }],
+      [{ up: 1, total: 0 }], // validated before the "no checks" shortcut
+    ])('throws a RangeError for out-of-range counts %p', (counts) => {
+      expect(() => calculateUptimePercent(counts)).toThrow(RangeError);
+    });
+  });
 });
