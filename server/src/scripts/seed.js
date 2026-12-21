@@ -211,15 +211,15 @@ async function main() {
   }
   await connectDB(config.mongoUri);
   const result = await seedDemoData();
-  // eslint-disable-next-line no-console
-  console.log(`Seeded ${result.monitors} monitors. Log in as ${result.email} / ${result.password}`);
+  process.stdout.write(
+    `Seeded ${result.monitors} monitors. Log in as ${result.email} / ${result.password}\n`,
+  );
   await disconnectDB();
 }
 
 if (require.main === module) {
   main().catch(async (err) => {
-    // eslint-disable-next-line no-console
-    console.error('Seed failed:', err.message);
+    process.stderr.write(`Seed failed: ${err.message}\n`);
     await disconnectDB().catch(() => {});
     process.exit(1);
   });

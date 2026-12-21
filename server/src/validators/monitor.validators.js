@@ -5,9 +5,7 @@ const { isBlockedHost } = require('../utils/urlSafety');
 /**
  * Rules for creating (partial = false) and updating (partial = true) a monitor.
  * On update every field is optional, but any field that is sent must still be valid.
- *
- * TODO(code0): task 4. The tests for these rules are written with Code0 in
- * tests/monitor.validation.test.js.
+ * Covered by tests/monitor.validation.test.js and tests/monitor.hardening.test.js.
  */
 function monitorRules({ partial }) {
   // On create, a missing field fails here. On update, a missing field is skipped.

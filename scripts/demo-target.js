@@ -44,7 +44,9 @@ const server = http.createServer((req, res) => {
 });
 
 server.listen(PORT, () => {
-  console.log(`Demo target listening on http://localhost:${PORT} (GET /health, POST /toggle)`);
+  process.stdout.write(
+    `Demo target listening on http://localhost:${PORT} (GET /health, POST /toggle)\n`,
+  );
 });
 
 module.exports = server;
