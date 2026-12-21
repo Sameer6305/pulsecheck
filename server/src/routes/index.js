@@ -2,10 +2,12 @@
 const { Router } = require('express');
 const { health } = require('../controllers/health.controller');
 const authRoutes = require('./auth.routes');
+const monitorRoutes = require('./monitor.routes');
 
 const router = Router();
 
 router.get('/health', health);
 router.use('/auth', authRoutes);
+router.use('/monitors', monitorRoutes);
 
 module.exports = router;
