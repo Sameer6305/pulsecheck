@@ -1,4 +1,4 @@
-const { body } = require('express-validator');
+const { body, query } = require('express-validator');
 const { HTTP_METHODS, CHECK_INTERVALS } = require('../models/Monitor');
 
 /**
@@ -82,4 +82,11 @@ function monitorRules({ partial }) {
 const createMonitorRules = monitorRules({ partial: false });
 const updateMonitorRules = monitorRules({ partial: true });
 
-module.exports = { createMonitorRules, updateMonitorRules };
+const historyRules = [
+  query('range')
+    .optional()
+    .isIn(['1h', '24h', '7d'])
+    .withMessage('Range must be one of 1h, 24h, 7d'),
+];
+
+module.exports = { createMonitorRules, updateMonitorRules, historyRules };

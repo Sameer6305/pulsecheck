@@ -1,16 +1,14 @@
 /**
- * Gives every test file its own throwaway in-memory MongoDB, so tests never touch a real
- * database and can run anywhere (including CI) without Docker.
+ * Connects each test file to the shared in-memory MongoDB started in globalSetup.js.
+ * Every Jest worker gets its own database; collections are emptied after each test.
  */
 const mongoose = require('mongoose');
-const { MongoMemoryServer } = require('mongodb-memory-server');
-
-let mongod;
 
 beforeAll(async () => {
-  mongod = await MongoMemoryServer.create();
-  await mongoose.connect(mongod.getUri());
-  // Wait for unique indexes (e.g. User.email) so duplicate tests behave like production.
+  await mongoose.connect(process.env.MONGO_TEST_URI, {
+    dbName: `pulsecheck_test_${process.env.JEST_WORKER_ID || 0}`,
+  });
+  // Wait for indexes (unique email, TTL, one-open-incident) so tests behave like production.
   await Promise.all(mongoose.modelNames().map((name) => mongoose.model(name).init()));
 });
 
@@ -20,6 +18,6 @@ afterEach(async () => {
 });
 
 afterAll(async () => {
+  await mongoose.connection.dropDatabase();
   await mongoose.disconnect();
-  if (mongod) await mongod.stop();
 });
