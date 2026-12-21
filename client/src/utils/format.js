@@ -38,7 +38,7 @@ export function formatDuration(ms) {
 
 export const formatMs = (ms) => (ms === null || ms === undefined ? '—' : `${ms} ms`);
 
-/** Uptime is null until there are checks (and until the uptime helper is implemented). */
+/** Uptime is null until a monitor has its first check; the UI then shows a dash. */
 export const formatPercent = (value) =>
   value === null || value === undefined ? '—' : `${Number(value).toFixed(2)}%`;
 

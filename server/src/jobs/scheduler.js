@@ -17,7 +17,10 @@ let ticking = false;
 
 async function runDueChecks(now = new Date()) {
   // If the previous tick is still running (many slow URLs), skip this one instead of piling up.
-  if (ticking) return { skipped: true, checked: 0 };
+  if (ticking) {
+    logger.warn('Previous check tick still running; skipping this one (checks are falling behind)');
+    return { skipped: true, checked: 0 };
+  }
   ticking = true;
 
   try {

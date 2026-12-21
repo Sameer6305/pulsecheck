@@ -53,7 +53,8 @@ async function runCheck(monitor) {
       lastResponseTimeMs: result.responseTimeMs,
       nextCheckAt: new Date(checkedAt.getTime() + monitor.intervalMinutes * 60 * 1000),
     };
-    // $inc is atomic, so the failure count stays correct even with several server processes.
+    // $inc makes each increment atomic. It does not stop two API processes from checking the same
+    // monitor at the same tick (see README "Known limitations"): run one scheduler per database.
     const update = isUp
       ? { $set: { ...state, consecutiveFailures: 0 } }
       : { $set: state, $inc: { consecutiveFailures: 1 } };

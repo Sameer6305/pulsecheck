@@ -3,12 +3,24 @@
  * network failures come back as { statusCode: null, error: '...' } so the checker can store them.
  */
 const axios = require('axios');
+const { isBlockedHost } = require('../utils/urlSafety');
 
 const USER_AGENT = 'PulseCheck/1.0 (uptime monitor)';
 const MAX_ERROR_LENGTH = 500;
 
+/** Errors raised while following a redirect arrive wrapped (axios → follow-redirects → ours). */
+function causeCodes(err) {
+  const codes = [];
+  for (let e = err, depth = 0; e && depth < 5; e = e.cause, depth += 1) {
+    if (e.code) codes.push(e.code);
+  }
+  return codes;
+}
+
 function describeError(err, timeoutMs) {
-  const code = err && err.code;
+  const codes = causeCodes(err);
+  if (codes.includes('ERR_BLOCKED_REDIRECT')) return 'Redirected to a blocked address';
+  const code = codes[0];
   if (['ECONNABORTED', 'ETIMEDOUT', 'ERR_CANCELED'].includes(code)) {
     return `Timed out after ${timeoutMs} ms`;
   }
@@ -30,6 +42,15 @@ async function probe({ url, method = 'GET', timeoutMs = 10000, expectedStatus = 
       timeout: timeoutMs, // time allowed to receive a response
       signal: AbortSignal.timeout(timeoutMs), // hard cap, also covers slow DNS and TCP connect
       maxRedirects: expectsRedirect ? 0 : 5,
+      // The URL was checked when the monitor was saved, but a redirect could still lead to a
+      // link-local or cloud metadata address. Check every hop too.
+      beforeRedirect: (options) => {
+        if (isBlockedHost(options.hostname || '')) {
+          throw Object.assign(new Error('Redirected to a blocked address'), {
+            code: 'ERR_BLOCKED_REDIRECT',
+          });
+        }
+      },
       validateStatus: () => true, // any status is a result to record; never throw on 4xx/5xx
       responseType: 'stream', // resolve on headers; we do not need the body
       headers: { 'User-Agent': USER_AGENT },
