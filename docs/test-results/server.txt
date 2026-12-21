@@ -1,0 +1,268 @@
+PASS tests/incident.service.test.js
+  checker + incident lifecycle
+    ✓ records an up check and resets the failure count (131 ms)
+    ✓ counts an unexpected status code as down, with a clear message (2 ms)
+    ✓ does not open an incident after only two failures (8 ms)
+    ✓ opens exactly one incident on the third consecutive failure (7 ms)
+    ✓ keeps a single open incident while the monitor stays down (11 ms)
+    ✓ resolves the open incident on the first successful check (6 ms)
+    ✓ opens a new incident if the monitor goes down again after recovering (10 ms)
+    ✓ a success that interrupts the streak starts the count again (7 ms)
+    ✓ refuses a second check of the same monitor while one is running (2 ms)
+    ✓ handles a monitor deleted while its check was running (2 ms)
+    ✓ the database itself refuses a second open incident for one monitor (4 ms)
+  Check model
+    ✓ has a TTL index that expires checks after 7 days (1 ms)
+
+PASS tests/scheduler.test.js
+  scheduler.runDueChecks
+    ✓ checks active monitors that are due, and skips paused or not-yet-due ones (205 ms)
+    ✓ moves nextCheckAt forward by the monitor interval (4 ms)
+    ✓ skips a tick while the previous one is still running (54 ms)
+    ✓ keeps checking other monitors when one check fails unexpectedly (5 ms)
+
+PASS tests/httpProbe.test.js
+  httpProbe.probe
+    ✓ returns the status code and response time, and closes the body stream (1 ms)
+    ✓ treats 4xx/5xx as a result, not an exception (1 ms)
+    ✓ maps network error ECONNABORTED to a readable message
+    ✓ maps network error ERR_CANCELED to a readable message
+    ✓ maps network error ENOTFOUND to a readable message
+    ✓ maps network error ECONNREFUSED to a readable message
+    ✓ maps network error ECONNRESET to a readable message
+    ✓ reports TLS certificate problems
+
+PASS tests/monitor.hardening.test.js
+  monitor URL and name hardening
+    ✓ rejects a username or password inside the URL (29 ms)
+    ✓ refuses the link-local / metadata address http://169.254.169.254/latest/meta-data/ (5 ms)
+    ✓ refuses the link-local / metadata address http://169.254.10.1:8080 (5 ms)
+    ✓ refuses the link-local / metadata address http://metadata.google.internal/computeMetadata/v1/ (5 ms)
+    ✓ refuses the link-local / metadata address http://[fe80::1]/ (4 ms)
+    ✓ still allows local and private-network targets for self-hosting: http://localhost:4100/health (5 ms)
+    ✓ still allows local and private-network targets for self-hosting: http://127.0.0.1:8080 (4 ms)
+    ✓ still allows local and private-network targets for self-hosting: http://10.0.0.5 (4 ms)
+    ✓ still allows local and private-network targets for self-hosting: http://192.168.1.20 (4 ms)
+    ✓ counts name length like the database, with a friendly message instead of a raw one (4 ms)
+    ✓ accepts an emoji name that fits the database limit (4 ms)
+  isBlockedHost
+    ✓ 169.254.169.254 -> true
+    ✓ [FE80::1] -> true
+    ✓ METADATA.GOOGLE.INTERNAL -> true
+    ✓ example.com -> false
+    ✓ 169.254.example.com -> false (1 ms)
+    ✓ 10.0.0.1 -> false
+  httpProbe redirect handling
+    ✓ does not follow redirects when the monitor expects a 3xx status (1 ms)
+    ✓ follows up to 5 redirects for any other expected status (1 ms)
+
+PASS tests/auth.test.js
+  POST /api/auth/register
+    ✓ creates a user and returns a token without exposing the password (39 ms)
+    ✓ stores a bcrypt hash, never the plain password (10 ms)
+    ✓ rejects a duplicate email regardless of letter case (14 ms)
+    ✓ returns a 400 with one message per invalid field (3 ms)
+    ✓ rejects passwords longer than bcrypt can use (3 ms)
+    ✓ ignores fields that are not part of the form (no mass assignment) (9 ms)
+  POST /api/auth/login
+    ✓ logs in with the right credentials (10 ms)
+    ✓ returns the same 401 for a wrong password and an unknown email (12 ms)
+    ✓ validates the login form (2 ms)
+  GET /api/auth/me
+    ✓ returns the current user for a valid token (8 ms)
+    ✓ rejects a request with no token (3 ms)
+    ✓ rejects a malformed token (2 ms)
+    ✓ rejects a token signed with a different secret (5 ms)
+    ✓ tells the client when the token has expired (6 ms)
+    ✓ rejects a valid token whose user no longer exists (10 ms)
+  app-level behaviour
+    ✓ reports health when the database is connected (1 ms)
+    ✓ returns a 404 in the standard error shape for unknown routes (2 ms)
+    ✓ returns a 400 for a malformed JSON body (1 ms)
+    ✓ sets security headers (2 ms)
+
+PASS tests/stats.test.js
+  getCheckCounts
+    ✓ counts up and total checks for the last 24h and 7d in one pass (41 ms)
+  GET /api/monitors/:id/checks
+    ✓ returns bucketed response times and the most recent raw checks (19 ms)
+    ✓ uses one-minute buckets for the 1h range (19 ms)
+    ✓ rejects an unknown range (15 ms)
+    ✓ does not expose another user's check history or stats (21 ms)
+  GET /api/monitors/:id/stats
+    ✓ returns check counts, average response time and the open incident (15 ms)
+  GET /api/dashboard/summary
+    ✓ counts monitors by state and lists them with uptime fields (31 ms)
+    ✓ only counts my own monitors and incidents (17 ms)
+  calculateUptimePercent
+    ✓ is exported as a function
+    ✓ returns null when there are no checks (1 ms)
+    ✓ returns 100 when every check is up and 0 when every check is down (1 ms)
+    ✓ rounds 2 of 3 up to 66.67
+    ✓ rounds 1 of 3 up to 33.33 (1 ms)
+    ✓ rounds 1 of 32 up to 3.13 (1 ms)
+    ✓ rounds 999 of 1000 up to 99.9 (1 ms)
+    ✓ rounds 1439 of 1440 up to 99.93
+    invalid input
+      ✓ throws a TypeError when counts is undefined (3 ms)
+      ✓ throws a TypeError when counts is null
+      ✓ throws a TypeError when counts is 42 (1 ms)
+      ✓ throws a TypeError when counts is "up" (1 ms)
+      ✓ throws a TypeError for non-integer counts {"total": 3} (1 ms)
+      ✓ throws a TypeError for non-integer counts {"up": 1} (2 ms)
+      ✓ throws a TypeError for non-integer counts {"total": 3, "up": "1"} (1 ms)
+      ✓ throws a TypeError for non-integer counts {"total": "3", "up": 1} (1 ms)
+      ✓ throws a TypeError for non-integer counts {"total": 3, "up": NaN}
+      ✓ throws a TypeError for non-integer counts {"total": Infinity, "up": 1} (1 ms)
+      ✓ throws a TypeError for non-integer counts {"total": 3, "up": 1.5} (2 ms)
+      ✓ throws a RangeError for out-of-range counts {"total": 3, "up": -1} (1 ms)
+      ✓ throws a RangeError for out-of-range counts {"total": -1, "up": 0}
+      ✓ throws a RangeError for out-of-range counts {"total": 3, "up": 4} (1 ms)
+      ✓ throws a RangeError for out-of-range counts {"total": 0, "up": 1}
+
+PASS tests/incident.lifecycle.test.js
+  open incident when the monitor is paused or its URL changes
+    pausing the monitor
+      ✓ closes the open incident with a "paused" timeline entry (57 ms)
+      ✓ no longer reports an open incident on the dashboard (43 ms)
+      ✓ needs three fresh failures after resuming before opening a new incident (40 ms)
+    changing the monitor URL
+      ✓ closes the old URL incident with a timeline entry naming both URLs (22 ms)
+      ✓ does not let the first successful check on the new URL "recover" the old incident (25 ms)
+      ✓ keeps the timeline message within its length limit for very long URLs (19 ms)
+      ✓ leaves the incident open when an edit re-sends the same URL (16 ms)
+
+PASS tests/monitor.test.js
+  monitor CRUD
+    ✓ creates a monitor with defaults for omitted fields (41 ms)
+    ✓ lists only my monitors, newest first (27 ms)
+    ✓ returns one monitor by id (19 ms)
+    ✓ updates only the fields that were sent (15 ms)
+    ✓ pauses and resumes a monitor, scheduling a fresh check on resume (20 ms)
+    ✓ resets failure state when the URL changes (16 ms)
+    ✓ deletes a monitor together with its checks and incidents (16 ms)
+    ✓ ignores attempts to set server-owned fields (15 ms)
+    ✓ returns 404 for an id that does not exist or is malformed (7 ms)
+    ✓ returns 400 with field details for an invalid monitor (5 ms)
+    ✓ requires authentication for every monitor route (10 ms)
+  monitor ownership
+    ✓ does not let Bob read Alice's monitor (12 ms)
+    ✓ does not let Bob update Alice's monitor (11 ms)
+    ✓ does not let Bob delete Alice's monitor (9 ms)
+    ✓ does not show Alice's monitor in Bob's list (8 ms)
+
+PASS tests/incident.test.js
+  POST /api/monitors/:id/check
+    ✓ runs a check immediately and returns the result (57 ms)
+    ✓ returns the incident when the check resolves one (30 ms)
+    ✓ does not let another user check someone else's monitor (21 ms)
+  GET /api/incidents
+    ✓ lists my incidents, newest first, with the monitor name (18 ms)
+    ✓ filters by status=open (16 ms)
+    ✓ filters by status=resolved (15 ms)
+    ✓ rejects an unknown status filter (10 ms)
+    ✓ never shows another user's incidents (16 ms)
+  incident detail, acknowledge and notes
+    ✓ returns one incident with its timeline (11 ms)
+    ✓ acknowledges an open incident once (14 ms)
+    ✓ cannot acknowledge a resolved incident (7 ms)
+    ✓ adds a note with the author and logs it in the timeline (8 ms)
+    ✓ rejects an empty note (7 ms)
+    ✓ does not let another user read, acknowledge or annotate someone else's incident (11 ms)
+
+PASS tests/monitor.validation.test.js
+  monitor validation rules
+    create (POST /api/monitors)
+      ✓ reports every invalid field at once, one message per field (3 ms)
+      requires name and url
+        ✓ an empty body reports both name and url as required (26 ms)
+        ✓ a whitespace-only name counts as missing (10 ms)
+        ✓ a whitespace-only url counts as missing (8 ms)
+        ✓ null name and url count as missing (7 ms)
+        ✓ a non-string name or url is rejected as not text (7 ms)
+      rejects a name longer than 80 characters
+        ✓ accepts a name of exactly 80 characters (9 ms)
+        ✓ rejects a name of 81 characters (7 ms)
+      trims whitespace around name and url
+        ✓ stores name and url without surrounding whitespace (10 ms)
+        ✓ checks the name length after trimming (14 ms)
+      rejects URLs without http:// or https://
+        ✓ rejects "example.com" (7 ms)
+        ✓ rejects "ftp://example.com" (9 ms)
+        ✓ rejects "not a url" (7 ms)
+        ✓ rejects "//example.com" (8 ms)
+        ✓ accepts "http://example.com" (6 ms)
+        ✓ accepts "https://example.com/health?x=1" (7 ms)
+        ✓ rejects a url longer than 2048 characters (6 ms)
+      accepts localhost URLs (no top-level domain required)
+        ✓ accepts "http://localhost:3000/health" (8 ms)
+        ✓ accepts "http://127.0.0.1:8080" (7 ms)
+      accepts GET, HEAD and POST in any letter case, rejects other methods
+        ✓ accepts "get" and stores it as "GET" (7 ms)
+        ✓ accepts "Head" and stores it as "HEAD" (8 ms)
+        ✓ accepts "POST" and stores it as "POST" (8 ms)
+        ✓ rejects "PUT" (5 ms)
+        ✓ rejects "DELETE" (7 ms)
+        ✓ rejects "patch" (6 ms)
+        ✓ rejects a method that is not text (5 ms)
+      accepts only 1, 5 or 15 as intervalMinutes
+        ✓ accepts 1 and stores 1 (7 ms)
+        ✓ accepts 5 and stores 5 (5 ms)
+        ✓ accepts 15 and stores 15 (6 ms)
+        ✓ accepts "15" and stores 15 (6 ms)
+        ✓ rejects the whole number 2 (4 ms)
+        ✓ rejects the whole number 0 (4 ms)
+        ✓ rejects the whole number 30 (4 ms)
+        ✓ rejects the non-integer 5.5 (4 ms)
+        ✓ rejects the non-integer "abc" (4 ms)
+        ✓ rejects the non-integer true (5 ms)
+      rejects expectedStatus outside 100-599
+        ✓ accepts 100 (4 ms)
+        ✓ accepts 599 (4 ms)
+        ✓ accepts "204" (4 ms)
+        ✓ rejects 99 (3 ms)
+        ✓ rejects 600 (4 ms)
+        ✓ rejects 200.5 (4 ms)
+        ✓ rejects "ok" (3 ms)
+      rejects timeoutMs outside 1000-30000
+        ✓ accepts 1000 (3 ms)
+        ✓ accepts 30000 (4 ms)
+        ✓ rejects 999 (3 ms)
+        ✓ rejects 30001 (3 ms)
+        ✓ rejects 1500.5 (3 ms)
+      accepts only real booleans for isActive
+        ✓ accepts true (4 ms)
+        ✓ accepts false (4 ms)
+        ✓ rejects "true" (3 ms)
+        ✓ rejects "false" (3 ms)
+        ✓ rejects 1 (3 ms)
+        ✓ rejects 0 (3 ms)
+        ✓ rejects "yes" (4 ms)
+        ✓ rejects null (3 ms)
+    update (PATCH /api/monitors/:id)
+      allows sending a single field
+        ✓ changes only the field that was sent (6 ms)
+        ✓ accepts "method" on its own (5 ms)
+        ✓ accepts "intervalMinutes" on its own (4 ms)
+        ✓ accepts "expectedStatus" on its own (5 ms)
+        ✓ accepts "timeoutMs" on its own (5 ms)
+        ✓ accepts "isActive" on its own (7 ms)
+        ✓ accepts an empty body and changes nothing (5 ms)
+      still validates any field that is sent
+        ✓ rejects {"name": ""} (5 ms)
+        ✓ rejects {"name": "   "} (4 ms)
+        ✓ rejects {"name": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"} (4 ms)
+        ✓ rejects {"name": null} (4 ms)
+        ✓ rejects {"url": "ftp://example.com"} (8 ms)
+        ✓ rejects {"method": "DELETE"} (4 ms)
+        ✓ rejects {"intervalMinutes": 2} (4 ms)
+        ✓ rejects {"expectedStatus": 99} (4 ms)
+        ✓ rejects {"timeoutMs": 30001} (4 ms)
+        ✓ rejects {"isActive": "false"} (4 ms)
+        ✓ a rejected update leaves the stored monitor unchanged (5 ms)
+
+Test Suites: 10 passed, 10 total
+Tests:       203 passed, 203 total
+Snapshots:   0 total
+Time:        2.181 s, estimated 3 s
+Ran all test suites.

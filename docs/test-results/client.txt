@@ -1,0 +1,38 @@
+RUN  v4.1.12 /Users/sameerkadam/Downloads/Projects/pulsecheck/client
+
+ ✓ src/utils/validators.test.js > validators > accepts a valid login 1ms
+ ✓ src/utils/validators.test.js > validators > requires matching passwords of 8-72 characters on registration 0ms
+ ✓ src/utils/validators.test.js > validators > accepts a valid monitor, including localhost URLs 0ms
+ ✓ src/utils/validators.test.js > validators > rejects unsupported methods and intervals 0ms
+ ✓ src/utils/validators.test.js > validators > rejects credentials in the URL and link-local / metadata hosts, like the server 0ms
+ ✓ src/pages/__tests__/LoginPage.test.jsx > LoginPage > shows required-field errors and sends no request when the form is empty 84ms
+ ✓ src/components/__tests__/IncidentActions.test.jsx > IncidentActions > Acknowledge button > is shown while the incident is open and not acknowledged 72ms
+ ✓ src/components/__tests__/IncidentActions.test.jsx > IncidentActions > Acknowledge button > is hidden once the incident is acknowledged 5ms
+ ✓ src/components/__tests__/IncidentActions.test.jsx > IncidentActions > Acknowledge button > is hidden when the incident is resolved 4ms
+ ✓ src/components/__tests__/MonitorForm.test.jsx > MonitorForm > starts with sensible defaults 22ms
+ ✓ src/components/__tests__/MonitorForm.test.jsx > MonitorForm > blocks submission and explains what is missing 61ms
+ ✓ src/components/__tests__/IncidentActions.test.jsx > IncidentActions > Acknowledge button > acknowledges the incident and passes the updated incident to onChange 33ms
+ ✓ src/components/__tests__/IncidentActions.test.jsx > IncidentActions > Acknowledge button > shows the API error and keeps the incident unchanged when acknowledging fails 16ms
+ ✓ src/components/__tests__/IncidentActions.test.jsx > IncidentActions > notes list > says so when there are no notes 1ms
+ ✓ src/components/__tests__/IncidentActions.test.jsx > IncidentActions > notes list > lists each note with its text, author and time, newest last 7ms
+ ✓ src/components/__tests__/IncidentActions.test.jsx > IncidentActions > adding a note > requires text and sends no request when it is empty or only spaces 41ms
+ ✓ src/components/__tests__/IncidentActions.test.jsx > IncidentActions > adding a note > rejects a note longer than 1000 characters 22ms
+ ✓ src/components/__tests__/MonitorForm.test.jsx > MonitorForm > rejects a URL without http:// or https:// 77ms
+ ✓ src/pages/__tests__/LoginPage.test.jsx > LoginPage > rejects an invalid email address before calling the API 79ms
+ ✓ src/components/__tests__/MonitorForm.test.jsx > MonitorForm > rejects an out-of-range timeout and status code 110ms
+ ✓ src/components/__tests__/IncidentActions.test.jsx > IncidentActions > adding a note > accepts a note of exactly 1000 characters 22ms
+ ✓ src/components/__tests__/IncidentActions.test.jsx > IncidentActions > adding a note > clears the validation error as soon as the user types 22ms
+ ✓ src/components/__tests__/IncidentActions.test.jsx > IncidentActions > adding a note > sends the trimmed text, disables buttons meanwhile, then reports and clears 52ms
+ ✓ src/pages/__tests__/LoginPage.test.jsx > LoginPage > logs in with trimmed credentials and goes to the dashboard 78ms
+ ✓ src/pages/__tests__/LoginPage.test.jsx > LoginPage > shows the server error when the credentials are wrong 82ms
+ ✓ src/pages/__tests__/LoginPage.test.jsx > LoginPage > explains why the user was logged out 2ms
+ ✓ src/components/__tests__/MonitorForm.test.jsx > MonitorForm > submits trimmed values with numbers converted 124ms
+ ✓ src/components/__tests__/MonitorForm.test.jsx > MonitorForm > pre-fills the form when editing 2ms
+ ✓ src/components/__tests__/MonitorForm.test.jsx > MonitorForm > shows field errors returned by the server 1ms
+ ✓ src/components/__tests__/IncidentActions.test.jsx > IncidentActions > adding a note > shows the API error and keeps the draft when adding fails 40ms
+ ✓ src/components/__tests__/IncidentActions.test.jsx > IncidentActions > adding a note > clears an earlier API error when the next request succeeds 41ms
+
+ Test Files  4 passed (4)
+      Tests  31 passed (31)
+   Start at  17:29:20
+   Duration  957ms (transform 153ms, setup 359ms, import 296ms, tests 1.11s, environment 1.21s)
