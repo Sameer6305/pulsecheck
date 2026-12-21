@@ -14,7 +14,7 @@ exact command behind each check, so any of them can be re-run.
 | --- | ---------------------------------------------------------------------------------- | ------- |
 | 1   | Explain the codebase structure                                                     | Pending |
 | 2   | Uptime % calculation helper (`server/src/services/stats.service.js`)               | Done    |
-| 3   | Incident acknowledge and notes UI (`client/src/components/IncidentActions.jsx`)    | Pending |
+| 3   | Incident acknowledge and notes UI (`client/src/components/IncidentActions.jsx`)    | Done    |
 | 4   | Tests for the monitor validation rules (`server/tests/monitor.validation.test.js`) | Pending |
 | 5   | Debug or refactor an issue found during testing                                    | Pending |
 
@@ -76,11 +76,46 @@ exact command behind each check, so any of them can be re-run.
 
 ## Entry 3 – Incident acknowledge and notes UI
 
-- **Task:**
-- **Prompt given to Code0:**
+- **Task:** Build the "Response" panel on the incident detail page
+  (`client/src/components/IncidentActions.jsx`). It has an Acknowledge button for open,
+  unacknowledged incidents, the list of notes, and a validated form to add one. Each change goes
+  to the page through `onChange`, so the timeline updates without a reload. Then write its
+  Vitest + React Testing Library test.
+- **Prompt given to Code0:** "Implement client/src/components/IncidentActions.jsx following the
+  requirements in its TODO(code0) comment: an Acknowledge button shown only while the incident is
+  open and not yet acknowledged (acknowledgeIncident from client/src/api/incidents.js), the list
+  of existing notes (text, author, time), and a textarea with an Add note button
+  (addIncidentNote), with client-side validation (required, max 1000 characters). After a
+  successful call, pass the returned incident to onChange. Disable buttons while a request runs
+  and show API errors with the existing ErrorMessage component. Reuse existing CSS classes from
+  client/src/styles/index.css. Also write a Vitest + React Testing Library test at
+  client/src/components/**tests**/IncidentActions.test.jsx. Show the full final code."
+  ([full conversation](docs/code0/task3-incident-actions.md))
 - **How it helped:**
+  - Before writing UI code, Code0 read the server controllers and validators, so the component
+    matches the real `{ incident }` response shape and the server's note rules.
+  - It put a `validateNote` rule in the client's shared validators, mirroring the server's
+    messages. It disclosed this as a change to a file the prompt didn't name.
+  - It handled the in-flight states properly: busy buttons, read-only text while sending, draft
+    kept on failure.
+  - It wrote 14 tests, including deferred-promise tests that check the UI mid-request. It then
+    caught and fixed two of its own assertions that would have passed too early.
+  - It said plainly that it had not tried the component against a real server.
 - **What I verified independently:**
-- **Final outcome:**
+  - Both endpoints return `{ incident }` (`incident.controller.js:16,21`).
+  - The client note rule and messages match `incident.validators.js:13-24`.
+  - 30/30 client tests pass, including the 14 new ones, and the build succeeds.
+  - All 13 CSS classes used exist in `index.css`.
+  - No `TODO(code0)` remains, and only the three disclosed files changed.
+  - Code0 said "lint is clean". That was true for ESLint, but `prettier --check` failed on one line
+    over 100 characters, which would have failed CI.
+  - Closed the gap Code0 flagged with a live Playwright run against the real API and MongoDB:
+    17/17 checks passed. Acknowledge, add note, the timeline update, no request for an empty note,
+    data still there after a reload, no console errors, and the server's 409 on a second
+    acknowledge.
+- **Final outcome:** Accepted, with one formatting-only change (Prettier re-wrapped line 46).
+  Incident responders can now acknowledge incidents and keep notes in the app. A screenshot of the
+  live result is in `docs/code0/task3-live-check.png`.
 
 ---
 
