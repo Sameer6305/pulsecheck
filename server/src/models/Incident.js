@@ -63,7 +63,11 @@ incidentSchema.index({ monitor: 1, startedAt: -1 });
 // At most ONE open incident per monitor, enforced by the database even if two checks race.
 incidentSchema.index(
   { monitor: 1 },
-  { unique: true, partialFilterExpression: { status: 'open' }, name: 'one_open_incident_per_monitor' },
+  {
+    unique: true,
+    partialFilterExpression: { status: 'open' },
+    name: 'one_open_incident_per_monitor',
+  },
 );
 
 module.exports = model('Incident', incidentSchema);
