@@ -16,7 +16,7 @@ exact command behind each check, so any of them can be re-run.
 | 2   | Uptime % calculation helper (`server/src/services/stats.service.js`)               | Done    |
 | 3   | Incident acknowledge and notes UI (`client/src/components/IncidentActions.jsx`)    | Done    |
 | 4   | Tests for the monitor validation rules (`server/tests/monitor.validation.test.js`) | Done    |
-| 5   | Debug or refactor an issue found during testing                                    | Pending |
+| 5   | Debug or refactor an issue found during testing                                    | Done    |
 
 ---
 
@@ -166,8 +166,52 @@ exact command behind each check, so any of them can be re-run.
 
 ## Entry 5 – Debugging / refactoring an issue found during testing
 
-- **Task:**
-- **Prompt given to Code0:**
+- **Task:** Fix a real bug found in Phase 7 end-to-end testing. Pausing a monitor while it had an
+  open incident left that incident open forever, because paused monitors are never checked. Its
+  "Ongoing for" kept growing, and the dashboard reported `down: 0, paused: 1, openIncidents: 1`. A
+  related case: changing a monitor's URL left the old URL's incident open, to be "Recovered" by
+  the first good check on the new URL. The bug was reproduced on the real running stack before it
+  was handed to Code0.
+- **Prompt given to Code0:** "Bug found during end-to-end testing of PulseCheck. Steps to
+  reproduce: create a monitor, make it fail 3 checks in a row so an incident opens, then pause
+  the monitor (PATCH /api/monitors/:id with { "isActive": false }). Expected: the incident should
+  not stay "open" while nobody is monitoring. Actual: the incident stays open forever (paused
+  monitors are never checked, so nothing resolves it), its "Ongoing for" duration keeps growing,
+  and GET /api/dashboard/summary reports down: 0, paused: 1, openIncidents: 1. A related case:
+  changing a monitor's URL resets consecutiveFailures and lastStatus but leaves the old URL's
+  incident open, and the next successful check on the new URL "resolves" it with a misleading
+  "Recovered" message. Find the root cause with file and line references (start with
+  server/src/services/monitor.service.js, server/src/services/incident.service.js and
+  server/src/jobs/scheduler.js), explain the possible fixes and pick one, implement it in the
+  service layer with a clear timeline event, and add regression tests in the server test suite
+  for both cases. Then run npm test and npm run lint in server/ and npx prettier --check . at the
+  repo root, and show the final code."
+  ([full conversation](docs/code0/task5-pause-closes-incident.md))
 - **How it helped:**
+  - Code0 traced the root cause across three files with exact line references:
+    - closing an incident is purely check-driven (`incident.service.js:51-74`, line 71)
+    - the scheduler skips paused monitors (`scheduler.js:24`)
+    - `updateMonitor` never touched incidents (`monitor.service.js:27-46`)
+  - It weighed four fixes. It chose closing the incident in the service layer, with a "Closed
+    without recovery: …" timeline entry, and wrote this up as a plan, which was approved in the
+    Code0 panel before any code changed.
+  - Along the way it found a second real bug: the edit form re-sends every field, so even a rename
+    reset the failure count. It also found a latent one: two 2048-character URLs in a timeline
+    message would break later saves.
+  - It added 7 regression tests and proved them by switching the fix off (6 of 7 failed).
+  - It correctly reported that the only Prettier failures were in two files it hadn't touched.
 - **What I verified independently:**
-- **Final outcome:**
+  - Every cited line matches the code before the fix (`git show HEAD:…`).
+  - 184/184 tests pass and lint is clean. Code0's three files pass Prettier; the two failing files
+    were unfinished Phase 7 scripts and were formatted afterwards.
+  - The mutation check reproduces: 6 of 7 new tests fail with the fix disabled, and the file was
+    restored byte-for-byte.
+  - No circular import was introduced.
+  - The original reproduction was re-run on the real stack (live API, MongoDB, demo target):
+    - Pause now closes the incident, and the dashboard shows `openIncidents: 0`.
+    - A URL change closes it naming both URLs, and the next good check returns `incident: null`.
+    - An edit that re-sends the same URL keeps the incident open, with failures preserved.
+- **Final outcome:** Accepted unchanged and committed. Incidents can no longer be orphaned by
+  pausing or re-pointing a monitor, and renames no longer wipe failure history. Two edge cases
+  Code0 listed are tracked as follow-ups: "Check now" on a paused monitor, and a check in flight
+  during a URL change.
