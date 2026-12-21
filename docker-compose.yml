@@ -1,5 +1,9 @@
 name: pulsecheck
 
+# Default:          docker compose up -d                      -> MongoDB only (for local dev)
+# Full stack:       docker compose --profile full up --build   -> MongoDB + API + web app
+#                   then open http://localhost:8080 (needs JWT_SECRET in ./.env, see .env.example)
+
 services:
   mongo:
     image: mongo:8.0
@@ -16,6 +20,35 @@ services:
       timeout: 5s
       retries: 5
       start_period: 10s
+
+  server:
+    profiles: ['full']
+    build: ./server
+    container_name: pulsecheck-server
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      PORT: 4000
+      MONGODB_URI: mongodb://mongo:27017/pulsecheck
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in .env (copy .env.example)}
+      JWT_EXPIRES_IN: ${JWT_EXPIRES_IN:-1d}
+      CLIENT_ORIGIN: http://localhost:8080
+      TRUST_PROXY: 'true' # requests arrive through nginx
+      ENABLE_SCHEDULER: 'true'
+    depends_on:
+      mongo:
+        condition: service_healthy
+
+  client:
+    profiles: ['full']
+    build: ./client
+    container_name: pulsecheck-client
+    restart: unless-stopped
+    ports:
+      - '8080:80'
+    depends_on:
+      server:
+        condition: service_healthy
 
 volumes:
   mongo-data:
