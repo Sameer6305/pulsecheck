@@ -5,6 +5,7 @@ const TIMELINE_TYPES = ['opened', 'acknowledged', 'note', 'resolved'];
 const noteSchema = new Schema(
   {
     text: { type: String, required: true, trim: true, maxlength: 1000 },
+    author: { type: String, required: true, maxlength: 60 }, // the user's name when the note was written
     createdAt: { type: Date, default: () => new Date() },
   },
   { _id: true },

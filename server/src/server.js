@@ -2,6 +2,7 @@
 const app = require('./app');
 const config = require('./config/env');
 const { connectDB, disconnectDB } = require('./config/db');
+const { startScheduler, stopScheduler } = require('./jobs/scheduler');
 const logger = require('./utils/logger');
 
 async function start() {
@@ -10,9 +11,11 @@ async function start() {
   const server = app.listen(config.port, () => {
     logger.info(`PulseCheck API listening on http://localhost:${config.port} (${config.env})`);
   });
+  startScheduler();
 
   const shutdown = (signal) => {
     logger.info(`${signal} received, shutting down`);
+    stopScheduler(); // no new checks start while we shut down
     // Stop accepting new requests, let in-flight ones finish, then close the DB connection.
     server.close(async () => {
       await disconnectDB();

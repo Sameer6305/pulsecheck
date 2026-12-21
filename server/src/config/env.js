@@ -50,6 +50,12 @@ const config = Object.freeze({
     .map((origin) => origin.trim())
     .filter(Boolean),
   trustProxy: read('TRUST_PROXY', 'false') === 'true',
+  scheduler: Object.freeze({
+    // Off in tests so no real HTTP requests or timers run during the suite.
+    enabled: read('ENABLE_SCHEDULER', isTest ? 'false' : 'true') === 'true',
+    // How many monitors may be checked at the same time in one tick.
+    concurrency: Number(read('CHECK_CONCURRENCY', 10)),
+  }),
 });
 
 module.exports = config;

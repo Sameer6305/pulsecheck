@@ -1,4 +1,6 @@
 const monitorService = require('../services/monitor.service');
+const checker = require('../services/checker.service');
+const scheduler = require('../jobs/scheduler');
 const { sendSuccess } = require('../utils/response');
 
 async function list(req, res) {
@@ -8,6 +10,7 @@ async function list(req, res) {
 
 async function create(req, res) {
   const monitor = await monitorService.createMonitor(req.user.id, req.validated);
+  scheduler.checkSoon(monitor); // first result within seconds, not at the next tick
   sendSuccess(res, { monitor }, 201);
 }
 
@@ -26,4 +29,11 @@ async function remove(req, res) {
   sendSuccess(res, { deleted: true });
 }
 
-module.exports = { list, create, getOne, update, remove };
+/** "Check now": runs a check immediately, even for a paused monitor, and returns the result. */
+async function checkNow(req, res) {
+  const monitor = await monitorService.getOwnedMonitor(req.user.id, req.params.id);
+  const result = await checker.runCheck(monitor);
+  sendSuccess(res, result);
+}
+
+module.exports = { list, create, getOne, update, remove, checkNow };

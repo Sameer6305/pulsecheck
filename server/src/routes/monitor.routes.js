@@ -13,5 +13,6 @@ router.post('/', validate(createMonitorRules), monitorController.create);
 router.get('/:id', monitorController.getOne);
 router.patch('/:id', validate(updateMonitorRules), monitorController.update);
 router.delete('/:id', monitorController.remove);
+router.post('/:id/check', monitorController.checkNow);
 
 module.exports = router;
