@@ -19,7 +19,9 @@ function describeError(err, timeoutMs) {
   return (err && err.message) || 'Request failed';
 }
 
-async function probe({ url, method = 'GET', timeoutMs = 10000 }) {
+async function probe({ url, method = 'GET', timeoutMs = 10000, expectedStatus = 200 }) {
+  // A monitor that expects a redirect (3xx) must see the redirect itself, not the page it leads to.
+  const expectsRedirect = expectedStatus >= 300 && expectedStatus < 400;
   const startedAt = performance.now();
   try {
     const response = await axios.request({
@@ -27,7 +29,7 @@ async function probe({ url, method = 'GET', timeoutMs = 10000 }) {
       method,
       timeout: timeoutMs, // time allowed to receive a response
       signal: AbortSignal.timeout(timeoutMs), // hard cap, also covers slow DNS and TCP connect
-      maxRedirects: 5,
+      maxRedirects: expectsRedirect ? 0 : 5,
       validateStatus: () => true, // any status is a result to record; never throw on 4xx/5xx
       responseType: 'stream', // resolve on headers; we do not need the body
       headers: { 'User-Agent': USER_AGENT },

@@ -36,7 +36,9 @@ describe('MonitorForm', () => {
     await user.type(screen.getByLabelText('URL'), 'ftp://example.com');
     await user.click(screen.getByRole('button', { name: 'Create monitor' }));
 
-    expect(screen.getByText('Enter a full http:// or https:// URL')).toBeInTheDocument();
+    expect(
+      screen.getByText('Enter a full http:// or https:// URL without a username or password'),
+    ).toBeInTheDocument();
     expect(onSubmit).not.toHaveBeenCalled();
   });
 

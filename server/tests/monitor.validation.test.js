@@ -146,7 +146,12 @@ describe('monitor validation rules', () => {
 
           expect(res.status).toBe(400);
           expect(res.body).toEqual(
-            validationError([{ field: 'url', message: 'Enter a full http:// or https:// URL' }]),
+            validationError([
+              {
+                field: 'url',
+                message: 'Enter a full http:// or https:// URL without a username or password',
+              },
+            ]),
           );
         },
       );
@@ -312,7 +317,10 @@ describe('monitor validation rules', () => {
       expect(res.body).toEqual(
         validationError([
           { field: 'name', message: 'Name must be at most 80 characters' },
-          { field: 'url', message: 'Enter a full http:// or https:// URL' },
+          {
+            field: 'url',
+            message: 'Enter a full http:// or https:// URL without a username or password',
+          },
           { field: 'method', message: 'Method must be one of GET, HEAD, POST' },
           { field: 'intervalMinutes', message: INTERVAL_ERROR },
           { field: 'expectedStatus', message: STATUS_ERROR },
@@ -371,7 +379,11 @@ describe('monitor validation rules', () => {
         [{ name: '   ' }, 'name', 'Name is required'],
         [{ name: 'a'.repeat(81) }, 'name', 'Name must be at most 80 characters'],
         [{ name: null }, 'name', 'Name must be text'],
-        [{ url: 'ftp://example.com' }, 'url', 'Enter a full http:// or https:// URL'],
+        [
+          { url: 'ftp://example.com' },
+          'url',
+          'Enter a full http:// or https:// URL without a username or password',
+        ],
         [{ method: 'DELETE' }, 'method', 'Method must be one of GET, HEAD, POST'],
         [{ intervalMinutes: 2 }, 'intervalMinutes', INTERVAL_ERROR],
         [{ expectedStatus: 99 }, 'expectedStatus', STATUS_ERROR],

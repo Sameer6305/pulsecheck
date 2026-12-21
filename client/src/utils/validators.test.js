@@ -34,4 +34,14 @@ describe('validators', () => {
     const errors = validateMonitor({ ...monitor, method: 'DELETE', intervalMinutes: 7 });
     expect(Object.keys(errors).sort()).toEqual(['intervalMinutes', 'method']);
   });
+
+  it('rejects credentials in the URL and link-local / metadata hosts, like the server', () => {
+    expect(validateMonitor({ ...monitor, url: 'http://user:pw@example.com' }).url).toBe(
+      'Enter a full http:// or https:// URL without a username or password',
+    );
+    expect(validateMonitor({ ...monitor, url: 'http://169.254.169.254/latest' }).url).toBe(
+      'Link-local and cloud metadata addresses cannot be monitored',
+    );
+    expect(validateMonitor({ ...monitor, url: 'http://10.0.0.5' })).toEqual({});
+  });
 });

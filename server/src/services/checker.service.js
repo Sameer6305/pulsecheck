@@ -29,6 +29,7 @@ async function runCheck(monitor) {
       url: monitor.url,
       method: monitor.method,
       timeoutMs: monitor.timeoutMs,
+      expectedStatus: monitor.expectedStatus,
     });
 
     const isUp = result.error === null && result.statusCode === monitor.expectedStatus;

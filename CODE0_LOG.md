@@ -161,6 +161,16 @@ exact command behind each check, so any of them can be re-run.
   monitor rules now have full request-level test coverage. The six rule gaps are recorded for
   triage in the Docker/CI/testing phase rather than fixed here, since this task was to test the
   current rules.
+  **Follow-up:** four of the six gaps were then fixed in Phase 7 (commit
+  `fix(server): harden monitor URL and name validation`):
+  - credentials in URLs are rejected
+  - link-local and cloud metadata hosts are blocked
+  - name length is counted the same way as the database
+  - redirects are not followed when a 3xx is expected
+
+  Private and localhost targets stay allowed on purpose for self-hosting. Numbers-as-text and the
+  `null` message difference are documented in the README's known limitations. Three assertions
+  in this test file were updated to the new URL error message.
 
 ---
 

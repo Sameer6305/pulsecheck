@@ -1,5 +1,6 @@
 const { body, query } = require('express-validator');
 const { HTTP_METHODS, CHECK_INTERVALS } = require('../models/Monitor');
+const { isBlockedHost } = require('../utils/urlSafety');
 
 /**
  * Rules for creating (partial = false) and updating (partial = true) a monitor.
@@ -24,7 +25,9 @@ function monitorRules({ partial }) {
       .notEmpty()
       .withMessage('Name is required')
       .bail()
-      .isLength({ max: 80 })
+      // Count like the Mongoose model (UTF-16 units), so an emoji-heavy name cannot pass here and
+      // then fail in the model with a raw database message.
+      .custom((value) => value.length <= 80)
       .withMessage('Name must be at most 80 characters'),
 
     field('url', 'URL')
@@ -38,8 +41,16 @@ function monitorRules({ partial }) {
       .isLength({ max: 2048 })
       .withMessage('URL is too long')
       .bail()
-      .isURL({ protocols: ['http', 'https'], require_protocol: true, require_tld: false })
-      .withMessage('Enter a full http:// or https:// URL'),
+      .isURL({
+        protocols: ['http', 'https'],
+        require_protocol: true,
+        require_tld: false, // allow http://localhost:3000 for self-hosted services
+        disallow_auth: true, // no user:password@ in URLs; it would be stored and shown in plain text
+      })
+      .withMessage('Enter a full http:// or https:// URL without a username or password')
+      .bail()
+      .custom((value) => !isBlockedHost(new URL(value).hostname))
+      .withMessage('Link-local and cloud metadata addresses cannot be monitored'),
 
     body('method')
       .optional()

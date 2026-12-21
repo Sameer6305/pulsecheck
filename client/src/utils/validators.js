@@ -29,13 +29,25 @@ export function validateRegister({ name, email, password, confirmPassword }) {
   return errors;
 }
 
-function isHttpUrl(value) {
+function parseHttpUrl(value) {
   try {
     const url = new URL(value);
-    return (url.protocol === 'http:' || url.protocol === 'https:') && Boolean(url.hostname);
+    const ok = (url.protocol === 'http:' || url.protocol === 'https:') && Boolean(url.hostname);
+    return ok ? url : null;
   } catch {
-    return false;
+    return null;
   }
+}
+
+/** Same list as the server (server/src/utils/urlSafety.js): link-local and cloud metadata. */
+function isBlockedHost(hostname) {
+  const host = hostname.toLowerCase().replace(/^\[|\]$/g, '');
+  return (
+    host === 'metadata.google.internal' ||
+    host === 'metadata' ||
+    /^169\.254\.\d{1,3}\.\d{1,3}$/.test(host) ||
+    /^fe[89ab][0-9a-f]:/.test(host)
+  );
 }
 
 export function validateMonitor(values) {
@@ -46,8 +58,13 @@ export function validateMonitor(values) {
   if (!name) errors.name = 'Name is required';
   else if (name.length > 80) errors.name = 'Name must be at most 80 characters';
 
+  const parsed = url ? parseHttpUrl(url) : null;
   if (!url) errors.url = 'URL is required';
-  else if (!isHttpUrl(url)) errors.url = 'Enter a full http:// or https:// URL';
+  else if (!parsed || parsed.username || parsed.password) {
+    errors.url = 'Enter a full http:// or https:// URL without a username or password';
+  } else if (isBlockedHost(parsed.hostname)) {
+    errors.url = 'Link-local and cloud metadata addresses cannot be monitored';
+  }
 
   if (!HTTP_METHODS.includes(values.method)) errors.method = 'Choose GET, HEAD or POST';
 
