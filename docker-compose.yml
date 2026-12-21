@@ -30,7 +30,9 @@ services:
       NODE_ENV: production
       PORT: 4000
       MONGODB_URI: mongodb://mongo:27017/pulsecheck
-      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in .env (copy .env.example)}
+      # Read from ./.env (copy .env.example). Not marked required here, so that `docker compose up mongo`
+      # works without it; the API itself refuses to start without a 32+ character secret.
+      JWT_SECRET: ${JWT_SECRET:-}
       JWT_EXPIRES_IN: ${JWT_EXPIRES_IN:-1d}
       CLIENT_ORIGIN: http://localhost:8080
       TRUST_PROXY: 'true' # requests arrive through nginx
