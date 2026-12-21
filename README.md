@@ -30,7 +30,7 @@ incident opens → acknowledge and add a note → the API recovers → the incid
 - [How to run](#how-to-run)
 - [API endpoints](#api-endpoints)
 - [Screenshots](#screenshots)
-- [Testing](#testing)
+- [Testing](#testing) (incl. bugs found and fixed)
 - [Known limitations](#known-limitations)
 - [Future improvements](#future-improvements)
 - [AI Development Experience – Code0](#ai-development-experience--code0)
@@ -343,6 +343,18 @@ Regenerate with `npm run test-results`.
 
 </details>
 
+### Bugs found and fixed
+
+| Bug                                                                                               | How it was found                              | Fix                                                                                                                                    |
+| ------------------------------------------------------------------------------------------------- | --------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| Every server test timed out                                                                       | First test run                                | MongoDB driver 7.6+ loads `os` with a dynamic import that fails silently in Jest's sandbox; tests run with `--experimental-vm-modules` |
+| Pausing a monitor left its open incident open forever; dashboard showed "0 down, 1 open incident" | End-to-end testing of the paused demo monitor | Pause or URL change closes the incident with a timeline entry (Code0 task 5, `incident.lifecycle.test.js`)                             |
+| Renaming a monitor in the edit form reset its failure count                                       | Code0 while fixing the bug above              | A URL only counts as changed when its value differs                                                                                    |
+| An 80-emoji monitor name passed validation and then failed in the database with a raw error       | Code0 task 4                                  | The validator counts length the same way as the database                                                                               |
+| A public URL redirecting to `169.254.169.254` got past the SSRF block list                        | Code0 task 1                                  | Every redirect hop is checked (`httpProbe.redirect.test.js`)                                                                           |
+| Outage markers didn't show for buckets where every check failed                                   | Chart review before the screenshots           | Markers are drawn on the baseline                                                                                                      |
+| `npm run db:up` failed on a fresh clone without a root `.env`                                     | Fresh-clone test of this README               | Compose no longer requires `JWT_SECRET` just to start MongoDB                                                                          |
+
 > **Note:** `npm test` in `server/` runs Jest with `--experimental-vm-modules`. MongoDB driver
 > 7.6+ loads Node's `os` module with a dynamic `import()`, which fails silently inside Jest's
 > sandbox without that flag (the connection handshake then times out). See
@@ -386,26 +398,26 @@ Regenerate with `npm run test-results`.
 ## AI Development Experience – Code0
 
 [Code0](https://marketplace.visualstudio.com/items?itemName=frigga.code0) (Frigga Cloud's AI
-engineering context tool, installed as the CodeZero extension) was used for five tasks: explaining
-the codebase, the uptime % helper, the incident acknowledge and notes UI, the monitor validation
-tests, and debugging a real bug found during end-to-end testing.
+engineering context tool, installed in the Kiro editor as the **CodeZero** extension) was used
+for five development tasks. For each task Code0 got one prompt. Its answer was then checked
+against the code before it was accepted: file:line references were verified, tests were re-run,
+the code was mutation-tested, and fixes were confirmed against the live app.
 
-Every Code0 answer was checked before it was accepted:
-
-- its file:line references were verified against the code (132 citations in task 1)
-- the tests were re-run
-- mutation checks confirmed that its tests catch real breakage
-- the bug fix was confirmed against the live app
-
-Code0's suggestions also led to fixes beyond the five tasks: URL validation hardening, and an SSRF
-guard on redirects.
+| #   | Task                                                                                     | How Code0 helped                                                                                        | Verified                                                                                       | Outcome                                                                                                 |
+| --- | ---------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| 1   | **Explain the codebase**, done last on the finished code                                 | File-by-file map, four end-to-end flows with ~130 file:line references, five risks                      | 131/132 citations exact (script-checked); risks confirmed in code                              | Found a real SSRF gap (redirects to the cloud metadata address), now fixed with a real-HTTP test        |
+| 2   | **Uptime % helper** (`calculateUptimePercent` in `server/src/services/stats.service.js`) | Implementation with integer-first rounding, strict input checks, 22 new tests                           | Rounding exact for 2,001,000 inputs (BigInt comparison); correct on real seeded data           | Accepted unchanged; uptime now shows on the dashboard                                                   |
+| 3   | **Incident acknowledge and notes UI** (`client/src/components/IncidentActions.jsx`)      | Component and validation matching the server's rules, 14 tests including in-flight states               | 30/30 client tests; live Playwright run against the real API: 17/17 checks                     | Accepted with one formatting fix                                                                        |
+| 4   | **Tests for the monitor validation rules** (`server/tests/monitor.validation.test.js`)   | 74 request-level tests with boundary values, plus six rule gaps it reported                             | Mutation testing: 7 of 7 deliberately broken rules caught; all six gaps reproduced via the API | Accepted; four of the gaps then fixed (credentials in URLs, metadata hosts, name length, 3xx redirects) |
+| 5   | **Debugging a bug found in testing**: pausing a monitor left its incident open forever   | Root cause across three files with line references, four fix options, approved plan, 7 regression tests | 6 of 7 new tests fail with the fix disabled; original reproduction re-run on the live app      | Fixed; also caught renames wrongly resetting failure counts                                             |
 
 The rest of the project was built with Claude Code as the coding assistant; Claude Code also ran
 the verification checks recorded in the log.
 
-**→ [CODE0_LOG.md](CODE0_LOG.md)**: each task with its prompt, how Code0 helped, what was
-verified, and the outcome. Full conversations and verification tables are in
-[`docs/code0/`](docs/code0/), with screenshots in [`docs/screenshots/`](docs/screenshots/).
+**→ [CODE0_LOG.md](CODE0_LOG.md)**: each task with its exact prompt, how Code0 helped, what was
+independently verified, and the outcome. The full Code0 conversations and verification tables are
+in [`docs/code0/`](docs/code0/); screenshots of each CodeZero answer are
+`docs/screenshots/code0-task1.png` to `code0-task5.png`.
 
 ## License
 
