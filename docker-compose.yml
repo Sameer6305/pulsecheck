@@ -1,0 +1,21 @@
+name: pulsecheck
+
+services:
+  mongo:
+    image: mongo:8.0
+    container_name: pulsecheck-mongo
+    restart: unless-stopped
+    # Bound to localhost only, so the database is not reachable from your network.
+    ports:
+      - '127.0.0.1:27017:27017'
+    volumes:
+      - mongo-data:/data/db
+    healthcheck:
+      test: ['CMD', 'mongosh', '--quiet', '--eval', "db.adminCommand('ping').ok"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+volumes:
+  mongo-data:
