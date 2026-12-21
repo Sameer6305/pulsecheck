@@ -7,12 +7,15 @@
     "node": ">=20.19"
   },
   "scripts": {
-    "install:all": "npm install && npm --prefix server install",
+    "install:all": "npm install && npm --prefix server install && npm --prefix client install",
     "db:up": "docker compose up -d mongo",
     "db:down": "docker compose down",
+    "seed": "npm --prefix server run seed",
     "dev:server": "npm --prefix server run dev",
-    "lint": "npm --prefix server run lint",
-    "test": "npm --prefix server test",
+    "dev:client": "npm --prefix client run dev",
+    "lint": "npm --prefix server run lint && npm --prefix client run lint",
+    "test": "npm --prefix server test && npm --prefix client test",
+    "build": "npm --prefix client run build",
     "format": "prettier --write .",
     "format:check": "prettier --check ."
   },
