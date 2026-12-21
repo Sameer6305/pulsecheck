@@ -15,7 +15,7 @@ exact command behind each check, so any of them can be re-run.
 | 1   | Explain the codebase structure                                                     | Pending |
 | 2   | Uptime % calculation helper (`server/src/services/stats.service.js`)               | Done    |
 | 3   | Incident acknowledge and notes UI (`client/src/components/IncidentActions.jsx`)    | Done    |
-| 4   | Tests for the monitor validation rules (`server/tests/monitor.validation.test.js`) | Pending |
+| 4   | Tests for the monitor validation rules (`server/tests/monitor.validation.test.js`) | Done    |
 | 5   | Debug or refactor an issue found during testing                                    | Pending |
 
 ---
@@ -121,11 +121,46 @@ exact command behind each check, so any of them can be re-run.
 
 ## Entry 4 – Tests for the monitor validation rules
 
-- **Task:**
-- **Prompt given to Code0:**
+- **Task:** Replace the 12 placeholder tests in `server/tests/monitor.validation.test.js` with
+  real Jest + Supertest tests for every monitor rule in
+  `server/src/validators/monitor.validators.js`, including boundary values, on both create
+  (POST) and update (PATCH). Then list any rule that looks wrong or missing.
+- **Prompt given to Code0:** "Replace every test.todo in server/tests/monitor.validation.test.js
+  with real Jest + Supertest tests for the rules in server/src/validators/monitor.validators.js.
+  Use registerUser and authHeader from server/tests/helpers.js, send requests to POST
+  /api/monitors and PATCH /api/monitors/:id, and assert on the 400 status and the error.details
+  field names and messages. Include boundary values (80 vs 81 character name, timeoutMs
+  999/1000/30000/30001, expectedStatus 99/100/599/600, intervals 1/5/15 vs 2). Show the full
+  final test file and list any rule you think is wrong or missing."
+  ([full conversation](docs/code0/task4-monitor-validation-tests.md))
 - **How it helped:**
+  - Code0 read the validators, model, routes, middleware and test setup first.
+  - It delegated the first draft to its Test Writer helper agent. When the helper's output came
+    back cut off, it finished the file itself.
+  - It produced 74 tests that assert exact error bodies and stored values, covering every
+    requested boundary plus wrong types, an over-long URL, all-fields-invalid and a rejected PATCH
+    leaving data untouched.
+  - It went beyond the prompt with six rule gaps, checked against the validator library:
+    - internal addresses accepted (SSRF)
+    - status codes that redirects make unreachable
+    - name length counted differently by validator and model
+    - credentials allowed inside URLs
+    - numbers accepted as text
+    - inconsistent `null` messages
 - **What I verified independently:**
-- **Final outcome:**
+  - 0 `test.todo` left; 74/74 tests pass; the full suite is 177/177 in 8 files.
+  - Mutation testing shows the tests bite: breaking one rule at a time was caught every time
+    (7 of 7: timeout max, status min, name max, strict booleans, method uppercasing, TLD rule,
+    name trimming).
+  - All six rule gaps reproduce through the real API. The emoji case is worse than described: the
+    client receives Mongoose's raw "Path \`name\` … is longer than the maximum allowed length"
+    message.
+  - Code0 said the file was lint-clean. ESLint was clean, but `prettier --check` failed on one
+    line over 100 characters, which would have failed CI.
+- **Final outcome:** Accepted, with one formatting-only change (Prettier re-wrapped line 294). The
+  monitor rules now have full request-level test coverage. The six rule gaps are recorded for
+  triage in the Docker/CI/testing phase rather than fixed here, since this task was to test the
+  current rules.
 
 ---
 
