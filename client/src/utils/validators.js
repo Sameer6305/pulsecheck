@@ -68,4 +68,17 @@ export function validateMonitor(values) {
   return errors;
 }
 
+export const NOTE_MAX_LENGTH = 1000;
+
+/** Mirrors the server: the text is trimmed, then required and capped at NOTE_MAX_LENGTH. */
+export function validateNote({ text }) {
+  const errors = {};
+  const trimmed = text.trim();
+  if (!trimmed) errors.text = 'Note text is required';
+  else if (trimmed.length > NOTE_MAX_LENGTH) {
+    errors.text = `Note must be at most ${NOTE_MAX_LENGTH} characters`;
+  }
+  return errors;
+}
+
 export const hasErrors = (errors) => Object.keys(errors).length > 0;
