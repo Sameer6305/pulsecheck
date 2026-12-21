@@ -366,12 +366,22 @@ Every response has the same shape, so the client handles them all the same way:
 
 ### Known limitations (also in the README)
 
-- The scheduler runs inside the API process. Two API replicas would both check monitors; the
-  database invariants stop duplicate incidents, but checks would double. The next step is a
-  separate worker or a distributed lock.
-- localhost and private-network targets are allowed on purpose for self-hosting. In a
-  multi-tenant deployment they should be blocked too. Only link-local and metadata hosts are
-  blocked today, and DNS names that resolve to private addresses are not checked.
-- The JWT is stored in `localStorage` (simple, but readable by injected scripts). An httpOnly
-  cookie would be safer.
-- No notifications yet (email, Slack, webhooks): incidents are visible only in the app.
+- **One scheduler per database.** The scheduler runs inside the API process, and its overlap guard
+  and `inFlight` set are per process. Two API replicas would both check each monitor and count
+  each real failure twice. The database invariants still prevent duplicate incidents. The next
+  step is a separate worker or a distributed lock. The login rate limiter's memory store is also
+  per process.
+- **Private targets are allowed on purpose.** localhost and private networks can be monitored,
+  for self-hosting. Link-local and cloud metadata hosts are blocked, both as typed and on every
+  redirect hop (`httpProbe.js` `beforeRedirect`). Not covered: a DNS name that _resolves_ to a
+  private or metadata address, and using "Check now" to probe internal ports. A multi-tenant
+  deployment should block private ranges and rate-limit checks.
+- **Sessions can't be revoked.** The JWT is stored in `localStorage` (simple, but readable by
+  injected scripts) and stays valid until it expires (1 day). Logout is client-side only. An
+  httpOnly cookie plus a server-side denylist would fix both.
+- **Edge cases:**
+  - "Check now" also works on a paused monitor, so three manual failed checks can open an incident
+    that stays open until the monitor is resumed and recovers.
+  - A monitor deleted while its check is running can leave that one check behind until the 7-day
+    TTL removes it.
+- **No notifications yet** (email, Slack, webhooks): incidents are visible only in the app.

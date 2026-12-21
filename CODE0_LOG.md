@@ -10,23 +10,60 @@ running the tests, with Claude Code (the terminal coding assistant used for the 
 build) running the checks. Each `docs/code0/taskN-*.md` file has a verification table with the
 exact command behind each check, so any of them can be re-run.
 
-| #   | Task                                                                               | Status  |
-| --- | ---------------------------------------------------------------------------------- | ------- |
-| 1   | Explain the codebase structure                                                     | Pending |
-| 2   | Uptime % calculation helper (`server/src/services/stats.service.js`)               | Done    |
-| 3   | Incident acknowledge and notes UI (`client/src/components/IncidentActions.jsx`)    | Done    |
-| 4   | Tests for the monitor validation rules (`server/tests/monitor.validation.test.js`) | Done    |
-| 5   | Debug or refactor an issue found during testing                                    | Done    |
+| #   | Task                                                                               | Status |
+| --- | ---------------------------------------------------------------------------------- | ------ |
+| 1   | Explain the codebase structure                                                     | Done   |
+| 2   | Uptime % calculation helper (`server/src/services/stats.service.js`)               | Done   |
+| 3   | Incident acknowledge and notes UI (`client/src/components/IncidentActions.jsx`)    | Done   |
+| 4   | Tests for the monitor validation rules (`server/tests/monitor.validation.test.js`) | Done   |
+| 5   | Debug or refactor an issue found during testing                                    | Done   |
 
 ---
 
 ## Entry 1 – Explain the codebase structure
 
-- **Task:**
-- **Prompt given to Code0:**
+- **Task:** Get an independent explanation of the whole finished codebase: every folder and
+  important file, four end-to-end flows with file:line references, and its main risks. Then
+  compare it with the project's own `ARCHITECTURE.md`. This was done last on purpose, so the
+  explanation covers the finished code.
+- **Prompt given to Code0:** "Explain the structure of this repository (PulseCheck, a MERN uptime
+  and incident monitor) from the source code only. Do not read ARCHITECTURE.md, README.md,
+  CODE0_LOG.md or anything under docs/; I will compare your explanation against them. Cover
+  server/src, server/tests, client/src and scripts: for each folder and each important file, say
+  what it does and which files it depends on. Then trace these flows end to end, citing a file
+  path and line number for every claim: (1) POST /api/auth/login through the rate limiter,
+  validator, validate middleware, controller, service, model and error handler; (2) creating a
+  monitor and how ownership is enforced; (3) the background checker: scheduler tick, httpProbe,
+  checker.service, how an incident opens after 3 consecutive failures and how it resolves or is
+  closed; (4) how the React client attaches the JWT and handles a 401. Finish with up to five
+  risks or weaknesses you see."
+  ([full explanation](docs/code0/task1-codebase-explanation.md))
 - **How it helped:**
+  - Code0 read the source directly. The repo wasn't in its index, so it printed the files with
+    line numbers.
+  - It produced a file-by-file map with dependencies and traced all four flows with about 130
+    file:line references.
+  - It went past the documentation in five places:
+    - the SSRF guard could be bypassed through a redirect
+    - per-process guarantees break with two API replicas
+    - skipped scheduler ticks were silent
+    - sessions can't be revoked
+    - paused-monitor and delete-race edge cases
+  - It also caught a stale code comment.
 - **What I verified independently:**
+  - A script checked all 132 citations against the code Code0 read: 131 matched exactly, and one
+    was a line off (the stale comment is at `format.js:40`, not `:41`).
+  - The redirect bypass was confirmed with a real local server redirecting to
+    `169.254.169.254`.
+  - Each risk was checked against the code; all five are accurate.
+  - Compared with `ARCHITECTURE.md`: no contradictions on structure or flows, and Code0 added the
+    five weaknesses the document lacked.
 - **Final outcome:**
+  - Code0's explanation is kept as a second, independently derived walkthrough of the codebase.
+  - Three of its findings were fixed right away: every redirect hop is now checked against the
+    block list (with a real-HTTP test), skipped ticks are logged, and two misleading comments
+    were corrected.
+  - The rest were added to the known limitations in the README and `ARCHITECTURE.md`.
 
 ---
 
