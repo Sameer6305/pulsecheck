@@ -2,6 +2,8 @@
  * Incident lifecycle:
  *   - OPEN    after FAILURE_THRESHOLD failed checks in a row (one open incident per monitor)
  *   - RESOLVE on the first successful check while an incident is open
+ *   - CLOSE without recovery when the monitor is paused or its URL changes, since no check
+ *     will ever settle the outage after that (see monitor.service updateMonitor)
  *   - users can ACKNOWLEDGE an open incident and add NOTES; each step is logged in `timeline`
  */
 const mongoose = require('mongoose');
@@ -48,21 +50,26 @@ async function openIncident(monitor, check) {
   }
 }
 
-function resolveIncident(monitor, check) {
-  // Returns null when there was no open incident, which is the normal case for a healthy monitor.
+/**
+ * Closes the monitor's open incident, if it has one, logging `message` as the reason.
+ * Returns null when there was no open incident, which is the normal case for a healthy monitor.
+ */
+function closeOpenIncident(monitor, message, at = new Date()) {
   return Incident.findOneAndUpdate(
     { monitor: monitor._id, status: 'open' },
     {
-      $set: { status: 'resolved', resolvedAt: check.checkedAt },
-      $push: {
-        timeline: {
-          type: 'resolved',
-          message: `Recovered: HTTP ${check.statusCode} in ${check.responseTimeMs} ms`,
-          at: check.checkedAt,
-        },
-      },
+      $set: { status: 'resolved', resolvedAt: at },
+      $push: { timeline: { type: 'resolved', message, at } },
     },
     { returnDocument: 'after' },
+  );
+}
+
+function resolveIncident(monitor, check) {
+  return closeOpenIncident(
+    monitor,
+    `Recovered: HTTP ${check.statusCode} in ${check.responseTimeMs} ms`,
+    check.checkedAt,
   );
 }
 
@@ -124,6 +131,7 @@ async function addNote(user, incidentId, text) {
 module.exports = {
   FAILURE_THRESHOLD,
   handleCheckResult,
+  closeOpenIncident,
   getOwnedIncident,
   listIncidents,
   acknowledgeIncident,
