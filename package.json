@@ -17,7 +17,11 @@
     "test": "npm --prefix server test && npm --prefix client test",
     "build": "npm --prefix client run build",
     "format": "prettier --write .",
-    "format:check": "prettier --check ."
+    "format:check": "prettier --check .",
+    "scripts:install": "npm --prefix scripts install && npx --prefix scripts playwright install chromium",
+    "screenshots": "npm --prefix scripts run screenshots",
+    "test-results": "npm --prefix scripts run test-results",
+    "demo": "npm --prefix scripts run demo"
   },
   "license": "MIT",
   "devDependencies": {
